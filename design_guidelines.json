@@ -1,0 +1,121 @@
+{
+  "project_context": {
+    "app_name": "FreshKeep",
+    "domain": "Household Pantry & Grocery Management",
+    "tech_stack": "React Native Expo, FastAPI, MongoDB",
+    "design_language": "Material Design 3 (M3)"
+  },
+  "theme": {
+    "archetype": "Archetype 1: Organic & Earthy (Light Theme)",
+    "mode": "light",
+    "colors": {
+      "primary": "#59C607",
+      "onPrimary": "#FFFFFF",
+      "primaryContainer": "#D3FDB9",
+      "onPrimaryContainer": "#1A4302",
+      "background": "#FDFDFD",
+      "onBackground": "#343737",
+      "surface": "#F4F5F0",
+      "onSurface": "#343737",
+      "surfaceVariant": "#E1E5D9",
+      "onSurfaceVariant": "#42483E",
+      "outline": "#73796E",
+      "status": {
+        "active": "#59C607",
+        "expiring_soon": "#FF9800",
+        "expired": "#F44336",
+        "finished": "#1E1E1E",
+        "discarded": "#9E9E9E"
+      }
+    },
+    "typography": {
+      "fontFamily": {
+        "heading": "Outfit, system-ui, sans-serif",
+        "body": "System default (Roboto/San Francisco)"
+      },
+      "scales": {
+        "displayLarge": { "fontSize": 57, "lineHeight": 64, "letterSpacing": -0.25, "fontWeight": "700" },
+        "headlineMedium": { "fontSize": 28, "lineHeight": 36, "fontWeight": "600" },
+        "titleLarge": { "fontSize": 22, "lineHeight": 28, "fontWeight": "600" },
+        "bodyLarge": { "fontSize": 16, "lineHeight": 24, "letterSpacing": 0.5 },
+        "bodyMedium": { "fontSize": 14, "lineHeight": 20, "letterSpacing": 0.25 },
+        "labelLarge": { "fontSize": 14, "lineHeight": 20, "letterSpacing": 0.1, "fontWeight": "500", "textTransform": "uppercase" }
+      }
+    },
+    "spacing": {
+      "xs": 4,
+      "sm": 8,
+      "md": 16,
+      "lg": 24,
+      "xl": 32,
+      "xxl": 48
+    },
+    "radii": {
+      "sm": 8,
+      "md": 12,
+      "lg": 16,
+      "xl": 24,
+      "full": 9999
+    }
+  },
+  "design_system_rules": {
+    "libraries": [
+      "react-native-paper (for complete M3 implementation)",
+      "lucide-react-native (for clean, consistent iconography)"
+    ],
+    "components": {
+      "Cards": "Use M3 Filled Cards for pantry items (backgroundColor: surfaceVariant) with 16px border radius. Avoid heavy drop shadows. Rely on tonal contrast.",
+      "FAB (Floating Action Button)": "Massive, primary-colored (#59C607) FAB fixed at bottom right above the nav bar. Should be an expandable 'Speed Dial' in react-native-paper with 3 actions: Camera (AI Scan), Mic (Voice), Text (Manual).",
+      "Bottom Navigation": "M3 standard height (80px), tonal surface color. 5 icons: Home, Pantry, Clock (Expiring), Shopping Bag, Activity/Logs.",
+      "Chips": "Use tonal M3 chips for tagging (e.g., 'Essential'). Active state uses primaryContainer (#D3FDB9) with onPrimaryContainer text.",
+      "Inputs": "Filled TextFields (M3 style) with a clear bottom border or rounded soft rectangle with primary color focus outline.",
+      "Item Status Indicators": "Do not color the entire card red/orange. Use a colored vertical strip on the left edge of the card or a bold colored dot/badge on the top right to indicate status (Active, Expiring, etc.)."
+    },
+    "layouts": {
+      "Home Dashboard": "Bento Grid style. Asymmetric blocks using flexbox. E.g., a large 'Expiring Soon' warning block spanning full width, followed by two 50% width square blocks for 'Shopping List' preview and 'Pantry Health' score.",
+      "Pantry List": "Standard vertical FlatList with generous spacing (gap: 16). Implement swipe-to-action (Swipe left to mark finished, right to add to shopping list).",
+      "Screen Containers": "All main screens must have a uniform horizontal padding of 24px and top padding accounting for the safe area inset."
+    },
+    "motion_interactions": {
+      "buttons": "Subtle scale-down on press (React Native's TouchableOpacity or Pressable with scale transform).",
+      "navigation": "Standard M3 slide/fade transitions between tabs.",
+      "loading": "Use Skeleton loaders (shimmer effect) mimicking the bento grid or card lists instead of standard spinning wheels."
+    }
+  },
+  "media": {
+    "image_urls": [
+      {
+        "url": "https://static.prod-images.emergentagent.com/jobs/388da4fe-5250-493a-adf4-91997cce32f4/images/1337e59b4a8bc81a7cc8128fa46c9f044e1b633512bc87b6102d2ee1b36a49e6.png",
+        "category": "onboarding_1",
+        "description": "Kitchen counter with fresh vegetables. Use for the first onboarding screen introducing the pantry concept."
+      },
+      {
+        "url": "https://static.prod-images.emergentagent.com/jobs/388da4fe-5250-493a-adf4-91997cce32f4/images/7398d0e3e64746e43e14b13bab14aa5d90192de537693b8c46425f0b75a2b2c0.png",
+        "category": "onboarding_2",
+        "description": "Smartphone scanning items. Use for the second onboarding screen highlighting AI and frictionless input."
+      },
+      {
+        "url": "https://static.prod-images.emergentagent.com/jobs/388da4fe-5250-493a-adf4-91997cce32f4/images/79d3f5883d8acc509aeddb7604fa5b656843f982c98353db5ccfa0b2e721e58e.png",
+        "category": "onboarding_3",
+        "description": "Shopping list clipboard. Use for the third onboarding screen highlighting automated shopping lists and household sharing."
+      }
+    ]
+  },
+  "accessibility_and_testing": {
+    "testing_attributes": "CRITICAL: ALL interactive elements (Pressable, TouchableOpacity, Button, TextInput, Tab icons) MUST include a 'testID' (React Native equivalent of data-testid) attribute.",
+    "testID_convention": "kebab-case, role-based. Examples: 'login-submit-button', 'add-item-fab', 'pantry-tab-button', 'item-card-123', 'voice-input-button'.",
+    "contrast": "Ensure white text on #59C607 meets minimum 3:1 ratio for large text. If not, use #1A4302 (dark green) for text on primary containers.",
+    "touch_targets": "Minimum 48x48 dp for all clickable elements as per M3 guidelines."
+  },
+  "instructions_to_main_agent": [
+    "Initialize the React Native app using Expo.",
+    "Install and configure 'react-native-paper' to enforce Material Design 3 rules.",
+    "Use 'lucide-react-native' for iconography.",
+    "Implement the Bottom Navigation using '@react-navigation/bottom-tabs'.",
+    "In the Home screen, implement a Bento Grid layout using Flexbox (row/column wraps) for the dashboard widgets.",
+    "For the 5-state lifecycle, do not make the whole card the status color. Use a Left Border accent (e.g., borderLeftWidth: 6, borderLeftColor: status.expiring_soon) or an M3 Badge in the top-right corner.",
+    "Implement a Speed Dial FAB using react-native-paper for the Add Item functionality (Text, Voice, Image options).",
+    "Ensure 'testID' props are provided to every interactive component for testing.",
+    "Use the provided image URLs in the onboarding flow."
+  ]
+}
