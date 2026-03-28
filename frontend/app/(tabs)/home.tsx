@@ -14,6 +14,13 @@ export default function HomeScreen() {
   const [dashboard, setDashboard] = useState<any>(null);
   const [refreshing, setRefreshing] = useState(false);
 
+  // Redirect to onboarding if not completed
+  useEffect(() => {
+    if (user && !user.onboarding_complete) {
+      router.replace('/onboarding');
+    }
+  }, [user]);
+
   const loadDashboard = useCallback(async () => {
     try {
       const data = await api.getDashboard();

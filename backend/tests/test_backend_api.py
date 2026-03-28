@@ -449,3 +449,192 @@ class TestLogs:
             assert "user_name" in log
             assert "created_at" in log
         print(f"✓ Retrieved {len(data)} activity logs")
+
+
+class TestFreshUserFlow:
+    """Test complete flow for fresh user registration"""
+    
+    def test_fresh_user_register_and_onboard(self, api_client):
+        """Register testrun@freshkeep.com and complete onboarding"""
+        timestamp = int(time.time())
+        email = f"testrun_{timestamp}@freshkeep.com"
+        
+        # Register
+        reg_response = api_client.post(f"{BASE_URL}/api/auth/register", json={
+            "name": "Test Run User",
+            "email": email,
+            "password": "Test123!"
+        })
+        
+        assert reg_response.status_code == 200
+        reg_data = reg_response.json()
+        assert reg_data["user"]["onboarding_complete"] == False
+        assert reg_data["user"]["household_id"] is None
+        print(f"✓ Fresh user registered: {email}")
+        
+        fresh_token = reg_data["token"]
+        
+        # Complete onboarding
+        onboard_response = api_client.post(
+            f"{BASE_URL}/api/onboarding",
+            headers={"Authorization": f"Bearer {fresh_token}"},
+            json={
+                "dietary_preference": "veg",
+                "location_city": "Delhi",
+                "location_country": "India",
+                "adults_count": 1,
+                "children_count": 0,
+                "children_ages": [],
+                "veggie_storage": "fridge",
+                "household_name": "Test Run Home"
+            }
+        )
+        
+        assert onboard_response.status_code == 200
+        onboard_data = onboard_response.json()
+        assert onboard_data["onboarding_complete"] == True
+        assert onboard_data["household_id"] is not None
+        print(f"✓ Onboarding completed, household created: {onboard_data['household_id']}")
+        
+        pytest.fresh_user_token = fresh_token
+        pytest.fresh_user_household_id = onboard_data["household_id"]
+    
+    def test_fresh_user_add_pantry_item(self, api_client):
+        """Add pantry item after onboarding - should succeed with 200"""
+        if not hasattr(pytest, 'fresh_user_token'):
+            pytest.skip("No fresh user token available")
+        
+        response = api_client.post(
+            f"{BASE_URL}/api/pantry",
+            headers={"Authorization": f"Bearer {pytest.fresh_user_token}"},
+            json={
+                "name": "TEST_Fresh_User_Item",
+                "quantity": 2,
+                "unit": "kg",
+                "category": "Grains & Pulses",
+                "storage_location": "pantry",
+                "is_essential": False
+            }
+        )
+        
+        assert response.status_code == 200, f"Expected 200 but got {response.status_code}: {response.text}"
+        data = response.json()
+        assert data["name"] == "TEST_Fresh_User_Item"
+        assert "item_id" in data
+        print("✓ Fresh user successfully added pantry item after onboarding")
+
+
+class TestAutoShelfLife:
+    """Test auto shelf-life computation"""
+    
+    def test_add_item_without_expiry_date(self, api_client):
+        """Add item WITHOUT expiry_date - should auto-compute from category default"""
+        if not hasattr(pytest, 'existing_user_token'):
+            pytest.skip("No token available")
+        
+        response = api_client.post(
+            f"{BASE_URL}/api/pantry",
+            headers={"Authorization": f"Bearer {pytest.existing_user_token}"},
+            json={
+                "name": "TEST_Atta",
+                "quantity": 5,
+                "unit": "kg",
+                "category": "Grains & Pulses",
+                "storage_location": "pantry",
+                "is_essential": True
+            }
+        )
+        
+        assert response.status_code == 200
+        data = response.json()
+        assert data["name"] == "TEST_Atta"
+        assert data["expiry_date"] is not None, "Expiry date should be auto-computed"
+        assert data["shelf_life_days"] == 180, "Grains & Pulses default shelf life is 180 days"
+        print(f"✓ Auto shelf-life computed: {data['shelf_life_days']} days, expiry: {data['expiry_date']}")
+        
+        pytest.atta_item_id = data["item_id"]
+    
+    def test_finish_essential_item_adds_to_shopping(self, api_client):
+        """Finish essential item - should auto-add to shopping list"""
+        if not hasattr(pytest, 'atta_item_id'):
+            pytest.skip("No atta item available")
+        
+        # Finish the item
+        finish_response = api_client.post(
+            f"{BASE_URL}/api/pantry/{pytest.atta_item_id}/finish",
+            headers={"Authorization": f"Bearer {pytest.existing_user_token}"}
+        )
+        
+        assert finish_response.status_code == 200
+        finish_data = finish_response.json()
+        assert finish_data["is_essential"] == True
+        print("✓ Essential item finished")
+        
+        # Check shopping list
+        shopping_response = api_client.get(
+            f"{BASE_URL}/api/shopping",
+            headers={"Authorization": f"Bearer {pytest.existing_user_token}"}
+        )
+        
+        assert shopping_response.status_code == 200
+        shopping_items = shopping_response.json()
+        atta_in_shopping = any(item["name"] == "TEST_Atta" and item["source"] == "auto_essential" for item in shopping_items)
+        assert atta_in_shopping, "Essential item should be auto-added to shopping list"
+        print("✓ Essential item auto-added to shopping list")
+
+
+class TestMasterGroceryItems:
+    """Test master grocery items collection"""
+    
+    def test_get_master_items(self, api_client):
+        """GET /api/master-items should return items"""
+        response = api_client.get(f"{BASE_URL}/api/master-items")
+        
+        assert response.status_code == 200
+        data = response.json()
+        assert isinstance(data, list)
+        print(f"✓ Retrieved {len(data)} master grocery items")
+        
+        # Verify structure if items exist
+        if len(data) > 0:
+            item = data[0]
+            assert "master_id" in item
+            assert "primary_name" in item
+            assert "category" in item
+            assert "avg_shelf_life_days" in item
+            print(f"✓ Master item structure verified: {item['primary_name']}")
+    
+    def test_master_items_created_on_pantry_add(self, api_client):
+        """Adding pantry item should create master grocery item"""
+        if not hasattr(pytest, 'existing_user_token'):
+            pytest.skip("No token available")
+        
+        unique_name = f"TEST_UniqueItem_{int(time.time())}"
+        
+        # Add pantry item
+        pantry_response = api_client.post(
+            f"{BASE_URL}/api/pantry",
+            headers={"Authorization": f"Bearer {pytest.existing_user_token}"},
+            json={
+                "name": unique_name,
+                "quantity": 1,
+                "unit": "pieces",
+                "category": "Other",
+                "storage_location": "pantry"
+            }
+        )
+        
+        assert pantry_response.status_code == 200
+        pantry_data = pantry_response.json()
+        assert "master_item_id" in pantry_data
+        print(f"✓ Pantry item created with master_item_id: {pantry_data['master_item_id']}")
+        
+        # Search master items
+        master_response = api_client.get(f"{BASE_URL}/api/master-items?q={unique_name}")
+        assert master_response.status_code == 200
+        master_items = master_response.json()
+        
+        # Should find the item we just added
+        found = any(item["primary_name"].lower() == unique_name.lower() for item in master_items)
+        assert found, f"Master item '{unique_name}' should exist after adding to pantry"
+        print(f"✓ Master grocery item created for '{unique_name}'")

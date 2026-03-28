@@ -157,8 +157,15 @@ export default function AddItemScreen() {
         { text: 'Add More', onPress: resetForm },
         { text: 'Done', onPress: () => router.back() },
       ]);
-    } catch (e) {
-      Alert.alert('Error', 'Failed to save item');
+    } catch (e: any) {
+      const msg = e.message || 'Failed to save item';
+      if (msg.includes('onboarding') || msg.includes('household')) {
+        Alert.alert('Complete Setup First', 'You need to complete onboarding before adding items.', [
+          { text: 'Go to Setup', onPress: () => router.replace('/onboarding') },
+        ]);
+      } else {
+        Alert.alert('Error', msg);
+      }
     } finally { setLoading(false); }
   };
 

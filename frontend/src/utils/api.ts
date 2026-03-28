@@ -175,6 +175,7 @@ export const api = {
     const res = await fetch(`${BACKEND_URL}/api/shopping`, {
       method: 'POST', headers: await authHeaders(), body: JSON.stringify(item),
     });
+    if (!res.ok) { const e = await res.json(); throw new Error(e.detail || 'Failed to add'); }
     return res.json();
   },
 

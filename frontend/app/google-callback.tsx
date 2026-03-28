@@ -17,8 +17,9 @@ export default function GoogleCallbackScreen() {
       processed.current = true;
       const sessionId = hash.split('session_id=')[1]?.split('&')[0];
       if (sessionId) {
-        loginWithGoogle(sessionId).then(() => {
-          router.replace('/(tabs)/home');
+        loginWithGoogle(sessionId).then((data: any) => {
+          // Check if user needs onboarding
+          router.replace('/');
         }).catch(() => {
           router.replace('/(auth)/login');
         });
